@@ -8,12 +8,14 @@ export interface AppEnvironment {
   apiBaseUrl: string;
 }
 
+const origin = typeof window !== 'undefined' ? window.location.origin : '';
+
 export const environment: AppEnvironment = {
   production: true,
-  cognitoDomain: 'https://pedidos360-prod.auth.us-east-1.amazoncognito.com',
-  cognitoIssuer: 'https://cognito-idp.us-east-1.amazonaws.com/us-east-1_XXXXXXXXX',
-  clientId: 'xxxxxxxxxxxxxxxxxxxxxxxxxx',
-  redirectUri: 'https://app.pedidos360.example.com/auth/callback',
-  postLogoutRedirectUri: 'https://app.pedidos360.example.com/login',
-  apiBaseUrl: 'https://xxxxxxxxxx.execute-api.us-east-1.amazonaws.com',
+  cognitoDomain: 'https://us-east-1fuummxib0.auth.us-east-1.amazoncognito.com',
+  cognitoIssuer: 'https://cognito-idp.us-east-1.amazonaws.com/us-east-1_FuummXiB0',
+  clientId: 'b9tqj4uk0vdeuc65sng43enth',
+  redirectUri: `${origin}/auth/callback`,
+  postLogoutRedirectUri: `${origin}/login`,
+  apiBaseUrl: 'https://ef1cojbt0m.execute-api.us-east-1.amazonaws.com',
 };
