@@ -15,37 +15,35 @@ import { AuthService } from '../../core/auth/auth.service';
         </div>
 
         <div class="editorial-copy">
-          <div class="eyebrow">Plataforma Operativa B2B · Panaderías & Cafés</div>
-          <h1>Control de pedidos, horno y despacho en tiempo real.</h1>
+          <div class="eyebrow">Gestión de Pedidos · Panaderías & Cafés</div>
+          <h1>Control de pedidos, obrador y despacho en tiempo real.</h1>
           <p>
-            Orquesta comandas diarias, descuento automático de inventario y trazabilidad de entregas
-            sobre una arquitectura cloud-native 100% AWS.
+            Centraliza comandas diarias, controla tu inventario y da seguimiento a cada entrega
+            desde una sola plataforma.
           </p>
         </div>
 
         <div class="metric-strip">
           <div class="strip-item">
-            <span class="strip-label">Identidad</span>
-            <span class="strip-val">Amazon Cognito PKCE</span>
+            <span class="strip-label">Comandas</span>
+            <span class="strip-val">Seguimiento paso a paso</span>
           </div>
           <div class="strip-item">
-            <span class="strip-label">Mensajería</span>
-            <span class="strip-val">RabbitMQ HA + Kafka</span>
+            <span class="strip-label">Inventario</span>
+            <span class="strip-val">Stock actualizado al instante</span>
           </div>
           <div class="strip-item">
-            <span class="strip-label">Perfiles</span>
-            <span class="strip-val">Admin · Operator · Customer · Auditor</span>
+            <span class="strip-label">Operación</span>
+            <span class="strip-val">Indicadores diarios de venta</span>
           </div>
         </div>
       </section>
 
       <main class="auth-panel">
         <div class="auth-card">
-          <div class="card-kicker">Acceso Federado OAuth 2.0 / OIDC</div>
           <h2>Iniciar sesión</h2>
           <p class="card-desc">
-            Autentícate con tu cuenta corporativa de Amazon Cognito para acceder a tu espacio
-            operativo según tus grupos asignados.
+            Ingresa con tu cuenta corporativa para continuar.
           </p>
 
           @if (auth.authError() || localError()) {
@@ -61,22 +59,11 @@ import { AuthService } from '../../core/auth/auth.service';
             (click)="onLogin()"
           >
             @if (submitting()) {
-              <span>Redirigiendo a Amazon Cognito…</span>
+              <span>Iniciando sesión…</span>
             } @else {
-              <span>Iniciar sesión con Amazon Cognito</span>
+              <span>Iniciar sesión</span>
             }
           </button>
-
-          <dl class="endpoint-meta">
-            <div>
-              <dt>API BFF / Gateway</dt>
-              <dd class="font-mono">{{ apiBaseUrl }}</dd>
-            </div>
-            <div>
-              <dt>Flujo OIDC</dt>
-              <dd class="font-mono">Authorization Code + PKCE</dd>
-            </div>
-          </dl>
         </div>
       </main>
     </div>

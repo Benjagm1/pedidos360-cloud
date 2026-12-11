@@ -13,10 +13,10 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
   template: `
     <div class="page-header">
       <div>
-        <div class="page-eyebrow">Analítica de Streaming · Kafka</div>
+        <div class="page-eyebrow">Analítica Comercial</div>
         <h1 class="page-title">Reportes y KPIs Operativos</h1>
         <p class="page-subtitle">
-          Métricas agregadas en tiempo real desde <span class="code-chip">orders.events</span> en <span class="code-chip">pedidos_report</span>.
+          Resumen de ventas, tiempos promedio de entrega y productos con mayor demanda.
         </p>
       </div>
       <div class="page-actions">
@@ -120,7 +120,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
         [loading]="loading()"
         [empty]="topProducts().length === 0"
         emptyTitle="Sin ranking de productos todavía"
-        emptyDescription="A medida que se procesen pedidos en Kafka, los productos más vendidos aparecerán aquí."
+        emptyDescription="Los productos más vendidos aparecerán aquí conforme se registren pedidos."
         [totalCount]="topProducts().length"
         countLabel="productos"
       >

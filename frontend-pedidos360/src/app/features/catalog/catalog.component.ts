@@ -26,7 +26,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
         <div class="page-eyebrow">Inventario de Obrador</div>
         <h1 class="page-title">Catálogo de Productos</h1>
         <p class="page-subtitle">
-          Precios y disponibilidad sincronizados con AWS RDS PostgreSQL (<span class="code-chip">pedidos_catalog</span>).
+          Administra los productos, precios unitarios y disponibilidad en inventario.
         </p>
       </div>
       <div class="page-actions">

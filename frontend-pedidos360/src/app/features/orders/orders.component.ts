@@ -35,7 +35,7 @@ interface DraftOrderLine {
         <div class="page-eyebrow">Gestión de Comandas</div>
         <h1 class="page-title">Pedidos y Despacho</h1>
         <p class="page-subtitle">
-          Flujo operativo estricto: CREADO → ACEPTADO (descuenta stock) → EN_PREPARACIÓN → DESPACHADO → ENTREGADO.
+          Gestiona la recepción, preparación y entrega de pedidos diarios.
         </p>
       </div>
       <div class="page-actions">
@@ -205,7 +205,7 @@ interface DraftOrderLine {
         <textarea
           id="new-order-notes"
           class="textarea"
-          placeholder="Ej. Entregar antes de las 08:30 AM (o incluir 'FALLA' para probar DLQ en RabbitMQ)"
+          placeholder="Ej. Entregar antes de las 08:30 AM en puerta lateral"
           [(ngModel)]="newNotes"
         ></textarea>
       </div>
@@ -292,7 +292,7 @@ interface DraftOrderLine {
           [disabled]="submitting() || !canSubmitOrder()"
           (click)="submitOrder()"
         >
-          {{ submitting() ? 'Creando…' : 'Confirmar Pedido (CREADO)' }}
+          {{ submitting() ? 'Creando…' : 'Confirmar Pedido' }}
         </button>
       </ng-container>
     </app-modal-drawer>

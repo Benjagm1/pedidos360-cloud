@@ -122,9 +122,9 @@ const NAV_ITEMS: NavItem[] = [
         <div class="sidebar-footer">
           <div class="env-pill">
             <span class="env-dot" aria-hidden="true"></span>
-            <span class="font-mono">{{ envLabel }}</span>
+            <span>Sistema en línea</span>
           </div>
-          <div class="api-target font-mono" [title]="apiBaseUrl">{{ apiBaseUrl }}</div>
+          <div class="api-target">Pedidos360 · Operación Diaria</div>
         </div>
       </aside>
 
@@ -139,10 +139,6 @@ const NAV_ITEMS: NavItem[] = [
             >
               ☰
             </button>
-            <div class="topbar-context">
-              <span class="context-dot" aria-hidden="true"></span>
-              <span>AWS Cognito + API Gateway</span>
-            </div>
           </div>
 
           <div class="topbar-user">

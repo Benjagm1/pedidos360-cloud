@@ -17,7 +17,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
         <div class="page-eyebrow">Cumplimiento y Trazabilidad</div>
         <h1 class="page-title">Auditoría Inmutable</h1>
         <p class="page-subtitle">
-          Bitácora append-only alimentada desde <span class="code-chip">orders.events</span> y <span class="code-chip">audit.timeline</span>.
+          Historial de cambios y movimientos registrados en la operación.
         </p>
       </div>
       <div class="page-actions">

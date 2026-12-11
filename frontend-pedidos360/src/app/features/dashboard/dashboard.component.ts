@@ -134,7 +134,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
           [loading]="loading()"
           [empty]="recentAudit().length === 0"
           emptyTitle="Sin eventos de auditoría registrados"
-          emptyDescription="Los eventos publicados en orders.events y audit.timeline aparecerán aquí."
+          emptyDescription="Los movimientos recientes registrados en el sistema aparecerán aquí."
           [totalCount]="recentAudit().length"
           countLabel="eventos"
         >

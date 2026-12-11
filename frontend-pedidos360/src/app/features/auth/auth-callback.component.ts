@@ -13,11 +13,8 @@ import { AuthService } from '../../core/auth/auth.service';
 
         @if (status() === 'processing') {
           <div class="spinner" aria-hidden="true"></div>
-          <h1>Validando sesión con Amazon Cognito</h1>
-          <p>
-            Intercambiando código PKCE, decodificando grupos <span class="code-chip">cognito:groups</span>
-            y sincronizando perfil con <span class="code-chip">GET /api/bff/me</span>…
-          </p>
+          <h1>Iniciando tu sesión</h1>
+          <p>Verificando tus credenciales y preparando tu espacio de trabajo…</p>
         } @else {
           <h1>No se pudo completar el inicio de sesión</h1>
           <p class="error-copy">{{ errorMessage() }}</p>
