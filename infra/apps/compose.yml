@@ -1,0 +1,237 @@
+# ==============================================================================
+# Pedidos360 - Orquestación de los 8 Microservicios Spring Boot 3 / Java 21
+# ==============================================================================
+# Prerrequisitos:
+#   1. Red externa creada: docker network create pedidos360-net
+#   2. Clústeres RabbitMQ y Kafka levantados (infra/mq y infra/kafka)
+#   3. AWS RDS PostgreSQL (BD por defecto: postgres compartida por orders, catalog, report y audit)
+#      y Amazon Cognito configurados en infra/.env
+# Ejecución:
+#   docker compose --env-file infra/.env -f infra/apps/compose.yml up -d --build
+# ==============================================================================
+
+x-common-env: &common-env
+  SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-aws}
+  EC2_PUBLIC_IP: ${EC2_PUBLIC_IP:-127.0.0.1}
+  # Seguridad JWT Amazon Cognito
+  COGNITO_ISSUER_URI: ${COGNITO_ISSUER_URI}
+  COGNITO_JWK_SET_URI: ${COGNITO_JWK_SET_URI:-}
+  COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:-}
+  COGNITO_VALIDATE_CLIENT_ID: ${COGNITO_VALIDATE_CLIENT_ID:-false}
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:4200}
+  # Clúster RabbitMQ (2 nodos con failover automático)
+  RABBITMQ_ADDRESSES: ${RABBITMQ_ADDRESSES:-rabbitmq-1:5672,rabbitmq-2:5672}
+  RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-pedidos360_mq}
+  RABBITMQ_PASS: ${RABBITMQ_DEFAULT_PASS:-pedidos360_mq_pass}
+  RABBITMQ_MANAGEMENT_URL: ${RABBITMQ_MANAGEMENT_URL:-http://rabbitmq-1:15672}
+  # Clúster Apache Kafka (3 brokers)
+  KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka-1:29092,kafka-2:29092,kafka-3:29092}
+  KAFKA_REPLICATION_FACTOR: ${KAFKA_REPLICATION_FACTOR:-3}
+  LOG_LEVEL_APP: ${LOG_LEVEL_APP:-INFO}
+
+x-rds-app-env: &rds-app-env
+  <<: *common-env
+  RDS_HOST: ${RDS_HOST}
+  RDS_PORT: ${RDS_PORT:-5432}
+  RDS_USER: ${RDS_USER}
+  RDS_PASSWORD: ${RDS_PASSWORD}
+  RDS_SSL_MODE: ${RDS_SSL_MODE:-require}
+  JPA_DDL_AUTO: ${JPA_DDL_AUTO:-update}
+  JPA_SHOW_SQL: ${JPA_SHOW_SQL:-false}
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. BFF / Edge Gateway detrás de AWS API Gateway (Puerto 8080, sin BD)
+  # ----------------------------------------------------------------------------
+  ms-pedidos360-bff:
+    build:
+      context: ../../backend/ms-pedidos360-bff
+      dockerfile: Dockerfile
+    image: pedidos360/ms-pedidos360-bff:1.0.0
+    container_name: ms-pedidos360-bff
+    hostname: ms-pedidos360-bff
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      - ms-pedidos360-orders
+      - ms-pedidos360-catalog
+      - ms-pedidos360-notify
+      - ms-pedidos360-report
+      - ms-pedidos360-audit
+      - ms-pedidos360-mq-admin
+      - ms-pedidos360-kafka-admin
+    environment:
+      <<: *common-env
+      SERVER_PORT: 8080
+      ORDERS_SERVICE_URL: http://ms-pedidos360-orders:8081
+      CATALOG_SERVICE_URL: http://ms-pedidos360-catalog:8082
+      NOTIFY_SERVICE_URL: http://ms-pedidos360-notify:8083
+      REPORT_SERVICE_URL: http://ms-pedidos360-report:8084
+      AUDIT_SERVICE_URL: http://ms-pedidos360-audit:8085
+      MQ_ADMIN_SERVICE_URL: http://ms-pedidos360-mq-admin:8086
+      KAFKA_ADMIN_SERVICE_URL: http://ms-pedidos360-kafka-admin:8087
+    networks:
+      - pedidos360-net
+
+  # ----------------------------------------------------------------------------
+  # 2. Gestión de Pedidos y Despachos (Puerto 8081, BD: postgres)
+  # ----------------------------------------------------------------------------
+  ms-pedidos360-orders:
+    build:
+      context: ../../backend/ms-pedidos360-orders
+      dockerfile: Dockerfile
+    image: pedidos360/ms-pedidos360-orders:1.0.0
+    container_name: ms-pedidos360-orders
+    hostname: ms-pedidos360-orders
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    depends_on:
+      - ms-pedidos360-catalog
+      - ms-pedidos360-kafka-admin
+    environment:
+      <<: *rds-app-env
+      SERVER_PORT: 8081
+      RDS_DB_ORDERS: ${RDS_DB_ORDERS:-postgres}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${RDS_HOST}:${RDS_PORT:-5432}/${RDS_DB_ORDERS:-postgres}?sslmode=${RDS_SSL_MODE:-require}
+      SPRING_DATASOURCE_USERNAME: ${RDS_USER}
+      SPRING_DATASOURCE_PASSWORD: ${RDS_PASSWORD}
+      CATALOG_SERVICE_URL: http://ms-pedidos360-catalog:8082
+    networks:
+      - pedidos360-net
+
+  # ----------------------------------------------------------------------------
+  # 3. Catálogo de Productos e Inventario (Puerto 8082, BD: postgres)
+  # ----------------------------------------------------------------------------
+  ms-pedidos360-catalog:
+    build:
+      context: ../../backend/ms-pedidos360-catalog
+      dockerfile: Dockerfile
+    image: pedidos360/ms-pedidos360-catalog:1.0.0
+    container_name: ms-pedidos360-catalog
+    hostname: ms-pedidos360-catalog
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    environment:
+      <<: *rds-app-env
+      SERVER_PORT: 8082
+      RDS_DB_CATALOG: ${RDS_DB_CATALOG:-postgres}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${RDS_HOST}:${RDS_PORT:-5432}/${RDS_DB_CATALOG:-postgres}?sslmode=${RDS_SSL_MODE:-require}
+      SPRING_DATASOURCE_USERNAME: ${RDS_USER}
+      SPRING_DATASOURCE_PASSWORD: ${RDS_PASSWORD}
+    networks:
+      - pedidos360-net
+
+  # ----------------------------------------------------------------------------
+  # 4. Notificaciones Asíncronas RabbitMQ + DLQ (Puerto 8083, sin BD)
+  # ----------------------------------------------------------------------------
+  ms-pedidos360-notify:
+    build:
+      context: ../../backend/ms-pedidos360-notify
+      dockerfile: Dockerfile
+    image: pedidos360/ms-pedidos360-notify:1.0.0
+    container_name: ms-pedidos360-notify
+    hostname: ms-pedidos360-notify
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    environment:
+      <<: *common-env
+      SERVER_PORT: 8083
+    networks:
+      - pedidos360-net
+
+  # ----------------------------------------------------------------------------
+  # 5. Reportes y KPIs vía Kafka (Puerto 8084, BD: postgres)
+  # ----------------------------------------------------------------------------
+  ms-pedidos360-report:
+    build:
+      context: ../../backend/ms-pedidos360-report
+      dockerfile: Dockerfile
+    image: pedidos360/ms-pedidos360-report:1.0.0
+    container_name: ms-pedidos360-report
+    hostname: ms-pedidos360-report
+    restart: unless-stopped
+    ports:
+      - "8084:8084"
+    depends_on:
+      - ms-pedidos360-kafka-admin
+    environment:
+      <<: *rds-app-env
+      SERVER_PORT: 8084
+      RDS_DB_REPORT: ${RDS_DB_REPORT:-postgres}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${RDS_HOST}:${RDS_PORT:-5432}/${RDS_DB_REPORT:-postgres}?sslmode=${RDS_SSL_MODE:-require}
+      SPRING_DATASOURCE_USERNAME: ${RDS_USER}
+      SPRING_DATASOURCE_PASSWORD: ${RDS_PASSWORD}
+    networks:
+      - pedidos360-net
+
+  # ----------------------------------------------------------------------------
+  # 6. Auditoría Inmutable vía Kafka (Puerto 8085, BD: postgres)
+  # ----------------------------------------------------------------------------
+  ms-pedidos360-audit:
+    build:
+      context: ../../backend/ms-pedidos360-audit
+      dockerfile: Dockerfile
+    image: pedidos360/ms-pedidos360-audit:1.0.0
+    container_name: ms-pedidos360-audit
+    hostname: ms-pedidos360-audit
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    depends_on:
+      - ms-pedidos360-kafka-admin
+    environment:
+      <<: *rds-app-env
+      SERVER_PORT: 8085
+      RDS_DB_AUDIT: ${RDS_DB_AUDIT:-postgres}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${RDS_HOST}:${RDS_PORT:-5432}/${RDS_DB_AUDIT:-postgres}?sslmode=${RDS_SSL_MODE:-require}
+      SPRING_DATASOURCE_USERNAME: ${RDS_USER}
+      SPRING_DATASOURCE_PASSWORD: ${RDS_PASSWORD}
+    networks:
+      - pedidos360-net
+
+  # ----------------------------------------------------------------------------
+  # 7. Administración Programática RabbitMQ / AmqpAdmin (Puerto 8086, sin BD)
+  # ----------------------------------------------------------------------------
+  ms-pedidos360-mq-admin:
+    build:
+      context: ../../backend/ms-pedidos360-mq-admin
+      dockerfile: Dockerfile
+    image: pedidos360/ms-pedidos360-mq-admin:1.0.0
+    container_name: ms-pedidos360-mq-admin
+    hostname: ms-pedidos360-mq-admin
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      <<: *common-env
+      SERVER_PORT: 8086
+    networks:
+      - pedidos360-net
+
+  # ----------------------------------------------------------------------------
+  # 8. Administración Programática Apache Kafka / AdminClient (Puerto 8087, sin BD)
+  # ----------------------------------------------------------------------------
+  ms-pedidos360-kafka-admin:
+    build:
+      context: ../../backend/ms-pedidos360-kafka-admin
+      dockerfile: Dockerfile
+    image: pedidos360/ms-pedidos360-kafka-admin:1.0.0
+    container_name: ms-pedidos360-kafka-admin
+    hostname: ms-pedidos360-kafka-admin
+    restart: unless-stopped
+    ports:
+      - "8087:8087"
+    environment:
+      <<: *common-env
+      SERVER_PORT: 8087
+    networks:
+      - pedidos360-net
+
+networks:
+  pedidos360-net:
+    name: pedidos360-net
+    external: true

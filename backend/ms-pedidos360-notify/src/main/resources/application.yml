@@ -1,0 +1,68 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: ms-pedidos360-notify
+  config:
+    import: optional:classpath:application-security.yml
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_PLACEHOLDER}
+  rabbitmq:
+    addresses: ${RABBITMQ_ADDRESSES:localhost:5672}
+    username: ${RABBITMQ_USER:pedidos360_mq}
+    password: ${RABBITMQ_PASS:pedidos360_mq_pass}
+    listener:
+      simple:
+        acknowledge-mode: manual
+        default-requeue-rejected: false
+        prefetch: 10
+
+pedidos360:
+  notify:
+    idempotency-cache-max-size: 10000
+    dead-letter-log-max-size: 500
+  rabbitmq:
+    exchanges:
+      direct: cmd.direct
+      topic: cmd.topic
+      dlx: cmd.dead.dlx
+    queues:
+      email: q.cmd.email
+      email-dlq: q.cmd.email.dlq
+      kitchen: q.cmd.kitchen
+      kitchen-dlq: q.cmd.kitchen.dlq
+      invoice: q.cmd.invoice
+      invoice-dlq: q.cmd.invoice.dlq
+    routing-keys:
+      email-direct: email.send
+      email-topic: email.*
+      email-topic-deep: email.*.*
+      email-dlq: email.send
+      kitchen-direct: kitchen.ticket
+      kitchen-topic: kitchen.#
+      kitchen-dlq: kitchen.ticket
+      invoice-direct: invoice.gen
+      invoice-topic: invoice.*
+      invoice-topic-deep: invoice.*.*
+      invoice-dlq: invoice.gen
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.pedidos360: ${LOG_LEVEL_APP:INFO}

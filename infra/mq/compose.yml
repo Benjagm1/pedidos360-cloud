@@ -1,0 +1,106 @@
+# ==============================================================================
+# Pedidos360 - Clúster RabbitMQ de 2 Nodos (HA + Auto join_cluster)
+# ==============================================================================
+# Prerrequisito:
+#   docker network create pedidos360-net
+# Ejecución:
+#   docker compose --env-file infra/.env -f infra/mq/compose.yml up -d
+# Verificación del clúster:
+#   docker exec pedidos360_rabbitmq_1 rabbitmqctl cluster_status
+# ==============================================================================
+
+services:
+  rabbitmq-1:
+    image: rabbitmq:3.13-management
+    container_name: pedidos360_rabbitmq_1
+    hostname: rabbitmq-1
+    restart: unless-stopped
+    environment:
+      RABBITMQ_NODENAME: rabbit@rabbitmq-1
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-PEDIDOS360_CLUSTER_ERLANG_COOKIE_CHANGE_ME_2026}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-pedidos360_mq}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-pedidos360_mq_pass}
+      RABBITMQ_DEFAULT_VHOST: /
+      EC2_PUBLIC_IP: ${EC2_PUBLIC_IP:-127.0.0.1}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_1_data:/var/lib/rabbitmq
+    networks:
+      - pedidos360-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  rabbitmq-2:
+    image: rabbitmq:3.13-management
+    container_name: pedidos360_rabbitmq_2
+    hostname: rabbitmq-2
+    restart: unless-stopped
+    depends_on:
+      rabbitmq-1:
+        condition: service_healthy
+    environment:
+      RABBITMQ_NODENAME: rabbit@rabbitmq-2
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-PEDIDOS360_CLUSTER_ERLANG_COOKIE_CHANGE_ME_2026}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-pedidos360_mq}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-pedidos360_mq_pass}
+      RABBITMQ_DEFAULT_VHOST: /
+      EC2_PUBLIC_IP: ${EC2_PUBLIC_IP:-127.0.0.1}
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    volumes:
+      - rabbitmq_2_data:/var/lib/rabbitmq
+    # Arranca rabbitmq-server en primer plano (logs a stdout y señales limpias)
+    # mientras una rutina en segundo plano espera el arranque local y ejecuta
+    # el join_cluster idempotente hacia rabbit@rabbitmq-1.
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        (
+          echo "[rabbitmq-2] Esperando inicialización de cookie Erlang y arranque local..."
+          until [ -f /var/lib/rabbitmq/.erlang.cookie ]; do
+            sleep 1
+          done
+          sleep 3
+          until rabbitmqctl await_startup >/dev/null 2>&1; do
+            sleep 2
+          done
+
+          if rabbitmqctl cluster_status 2>/dev/null | grep -q "rabbit@rabbitmq-1"; then
+            echo "[rabbitmq-2] Nodo ya forma parte del clúster con rabbit@rabbitmq-1."
+          else
+            echo "[rabbitmq-2] Ejecutando stop_app -> reset -> join_cluster rabbit@rabbitmq-1 -> start_app..."
+            rabbitmqctl stop_app && \
+            rabbitmqctl reset && \
+            rabbitmqctl join_cluster rabbit@rabbitmq-1 && \
+            rabbitmqctl start_app && \
+            echo "[rabbitmq-2] Unión al clúster completada exitosamente."
+          fi
+        ) &
+        exec docker-entrypoint.sh rabbitmq-server
+    networks:
+      - pedidos360-net
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmqctl cluster_status | grep -q 'rabbit@rabbitmq-1'"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+
+volumes:
+  rabbitmq_1_data:
+    name: pedidos360_rabbitmq_1_data
+  rabbitmq_2_data:
+    name: pedidos360_rabbitmq_2_data
+
+networks:
+  pedidos360-net:
+    name: pedidos360-net
+    external: true

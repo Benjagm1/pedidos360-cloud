@@ -1,0 +1,35 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: ms-pedidos360-bff
+  config:
+    import: optional:classpath:application-security.yml
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_PLACEHOLDER}
+
+pedidos360:
+  bff:
+    services:
+      orders-url: ${ORDERS_SERVICE_URL:http://ms-pedidos360-orders:8081}
+      catalog-url: ${CATALOG_SERVICE_URL:http://ms-pedidos360-catalog:8082}
+      notify-url: ${NOTIFY_SERVICE_URL:http://ms-pedidos360-notify:8083}
+      report-url: ${REPORT_SERVICE_URL:http://ms-pedidos360-report:8084}
+      audit-url: ${AUDIT_SERVICE_URL:http://ms-pedidos360-audit:8085}
+      mq-admin-url: ${MQ_ADMIN_SERVICE_URL:http://ms-pedidos360-mq-admin:8086}
+      kafka-admin-url: ${KAFKA_ADMIN_SERVICE_URL:http://ms-pedidos360-kafka-admin:8087}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.pedidos360: ${LOG_LEVEL_APP:INFO}

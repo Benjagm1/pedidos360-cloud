@@ -1,0 +1,35 @@
+server:
+  port: ${SERVER_PORT:8086}
+
+spring:
+  application:
+    name: ms-pedidos360-mq-admin
+  config:
+    import: optional:classpath:application-security.yml
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_PLACEHOLDER}
+  rabbitmq:
+    addresses: ${RABBITMQ_ADDRESSES:localhost:5672}
+    username: ${RABBITMQ_USER:pedidos360_mq}
+    password: ${RABBITMQ_PASS:pedidos360_mq_pass}
+
+pedidos360:
+  rabbitmq:
+    management-url: ${RABBITMQ_MANAGEMENT_URL:http://localhost:15672}
+    default-direct-exchange: cmd.direct
+    default-topic-exchange: cmd.topic
+    default-dlx-exchange: cmd.dead.dlx
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.pedidos360: ${LOG_LEVEL_APP:INFO}

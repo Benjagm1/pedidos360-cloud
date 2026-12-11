@@ -1,0 +1,27 @@
+# Java / Maven
+target/
+*.jar
+*.war
+*.class
+!.mvn/wrapper/maven-wrapper.jar
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+coverage/
+*.log
+
+# Variables sensibles y llaves AWS
+**/.env
+!.env.example
+*.pem
+*.ppk
+*.key
+
+# IDEs y Sistema
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

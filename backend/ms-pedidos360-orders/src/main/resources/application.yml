@@ -1,0 +1,80 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: ms-pedidos360-orders
+  config:
+    import: optional:classpath:application-security.yml
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${RDS_HOST:localhost}:${RDS_PORT:5432}/${RDS_DB_ORDERS:postgres}?sslmode=${RDS_SSL_MODE:prefer}}
+    username: ${SPRING_DATASOURCE_USERNAME:${RDS_USER:postgres}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${RDS_PASSWORD:postgres}}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    show-sql: ${JPA_SHOW_SQL:false}
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_PLACEHOLDER}
+  rabbitmq:
+    addresses: ${RABBITMQ_ADDRESSES:localhost:5672}
+    username: ${RABBITMQ_USER:pedidos360_mq}
+    password: ${RABBITMQ_PASS:pedidos360_mq_pass}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
+    producer:
+      acks: all
+      retries: 3
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true
+        spring.json.add.type.headers: true
+
+pedidos360:
+  catalog:
+    base-url: ${CATALOG_SERVICE_URL:http://localhost:8082}
+  rabbitmq:
+    exchanges:
+      direct: cmd.direct
+      topic: cmd.topic
+    routing-keys:
+      direct-email: email.send
+      direct-kitchen: kitchen.ticket
+      direct-invoice: invoice.gen
+      topic-email-high: email.send.high
+      topic-kitchen-thermal: kitchen.ticket.thermal
+      topic-invoice-pdf: invoice.gen.pdf
+  kafka:
+    topics:
+      orders-events: orders.events
+      orders-events-dlt: orders.events.DLT
+      audit-timeline: audit.timeline
+      replication-factor: ${KAFKA_REPLICATION_FACTOR:3}
+      retention-ms: 604800000
+      audit-retention-ms: 2592000000
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.pedidos360: ${LOG_LEVEL_APP:INFO}

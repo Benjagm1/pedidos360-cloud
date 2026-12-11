@@ -1,0 +1,39 @@
+# ==============================================================================
+# Pedidos360 - Configuración Base de Seguridad JWT (Amazon Cognito)
+# ==============================================================================
+# Importar en cada microservicio mediante:
+#   spring.config.import: optional:classpath:application-security.yml
+# ==============================================================================
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_PLACEHOLDER}
+
+pedidos360:
+  security:
+    issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_PLACEHOLDER}
+    jwk-set-uri: ${COGNITO_JWK_SET_URI:}
+    client-id: ${COGNITO_CLIENT_ID:}
+    validate-client-id: ${COGNITO_VALIDATE_CLIENT_ID:false}
+    allowed-token-uses:
+      - access
+      - id
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:4200,http://127.0.0.1:5173}
+    public-paths:
+      - /doc/**
+      - /v3/api-docs/**
+      - /swagger-ui/**
+      - /swagger-ui.html
+      - /actuator/health/**
+      - /actuator/info
+      - /error
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html

@@ -1,0 +1,38 @@
+server:
+  port: ${SERVER_PORT:8087}
+
+spring:
+  application:
+    name: ms-pedidos360-kafka-admin
+  config:
+    import: optional:classpath:application-security.yml
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_PLACEHOLDER}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9093,localhost:9094}
+
+pedidos360:
+  kafka:
+    replication-factor: ${KAFKA_REPLICATION_FACTOR:3}
+    default-partitions: 3
+    topics:
+      orders-events: orders.events
+      orders-events-dlt: orders.events.DLT
+      orders-retention-ms: 604800000
+      audit-timeline: audit.timeline
+      audit-timeline-dlt: audit.timeline.DLT
+      audit-retention-ms: 2592000000
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.pedidos360: ${LOG_LEVEL_APP:INFO}
